@@ -14,7 +14,7 @@ from phone_import import MAX_PHONES, build_stage, run
 from st_db import guess, read_upload, sidebar_connection
 from status_update import NO_STATUS, STATUSES, apply_status, look_up, pretty_phone
 
-st.set_page_config(page_title="SOS Phones — Phone status", page_icon="✅", layout="wide")
+st.set_page_config(page_title="TP-Homes — Phone status", page_icon="✅", layout="wide")
 
 NONE = "— none —"
 conn_params = sidebar_connection()

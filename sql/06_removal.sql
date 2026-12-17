@@ -1,4 +1,4 @@
--- SOS Phones : moving records out of Buybox.  Safe to re-run.
+-- TP-Homes : moving records out of Buybox.  Safe to re-run.
 --
 -- Records are never deleted outright: they move to notBuybox with a note of
 -- when, by whom and on what match, so a mistaken removal can be undone.

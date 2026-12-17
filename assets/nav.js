@@ -8,10 +8,11 @@ const TABS = [
   { key: "remove",  href: "settings.html", icon: "🗂", label: "Remove" }
 ];
 
-const KEY = "sos.sidebar";
+const KEY = "tphomes.sidebar";
 
 function collapsed() {
-  try { return localStorage.getItem(KEY) === "1"; } catch { return false; }
+  // Fall back to the key used before the rename, so the saved setting carries over.
+  try { return (localStorage.getItem(KEY) ?? localStorage.getItem("sos.sidebar")) === "1"; } catch { return false; }
 }
 function setCollapsed(v) {
   document.body.classList.toggle("sidebar-collapsed", v);

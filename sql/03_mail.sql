@@ -1,4 +1,4 @@
--- SOS Phones : the Mailing view, over the Mail table.  Safe to re-run.
+-- TP-Homes : the Mailing view, over the Mail table.  Safe to re-run.
 --
 -- Mail is loaded straight into Supabase, so this only reads it: nothing here
 -- alters the table. "Date" is text such as 'Jul-26'; mail_period() turns it

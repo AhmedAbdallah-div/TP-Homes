@@ -1,5 +1,5 @@
 """
-SOS Phones — upload phone numbers.
+TP-Homes — upload phone numbers.
 
 Rows carrying a Parcel Number use it directly; the rest are resolved by
 address. All the actual work lives in phone_import.py, which has no Streamlit
@@ -14,7 +14,7 @@ import streamlit as st
 from phone_import import MAX_PHONES, build_stage, run, wide_phone_columns
 from st_db import guess, read_upload, sidebar_connection
 
-st.set_page_config(page_title="SOS Phones — Upload", page_icon="📞", layout="wide")
+st.set_page_config(page_title="TP-Homes — Upload", page_icon="📞", layout="wide")
 
 NONE = "— none —"
 

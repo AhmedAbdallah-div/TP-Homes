@@ -1,4 +1,4 @@
--- SOS Phones : who may read and write what.  Safe to re-run.
+-- TP-Homes : who may read and write what.  Safe to re-run.
 -- Run last: it grants on objects the earlier files create.
 --
 -- This site is intentionally open to anyone with the link: the publishable key

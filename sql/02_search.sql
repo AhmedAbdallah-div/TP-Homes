@@ -1,4 +1,4 @@
--- SOS Phones : search / lookup RPCs.  Safe to re-run.
+-- TP-Homes : search / lookup RPCs.  Safe to re-run.
 begin;
 
 drop function if exists public.export_properties(text, text, text[], int, int);

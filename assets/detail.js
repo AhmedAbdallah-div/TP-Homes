@@ -58,7 +58,7 @@ function renderHead() {
   const bits = [cityLine(p.property_city, p.property_state, p.property_zip)];
   if (clean(p.parcel)) bits.push(clean(p.parcel));
   subEl.textContent = bits.filter(Boolean).join("  ·  ");
-  document.title = `${titleEl.textContent} — SOS Phones`;
+  document.title = `${titleEl.textContent} — TP-Homes`;
 }
 
 function kv(pairs) {

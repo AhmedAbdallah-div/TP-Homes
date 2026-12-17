@@ -1,4 +1,4 @@
--- SOS Phones : schema for property search + phone status tracking
+-- TP-Homes : schema for property search + phone status tracking
 -- Safe to re-run.  Run with:  psql -f sql/01_schema.sql
 begin;
 

@@ -8,7 +8,7 @@
 //                   NEVER paste the "sb_secret_..." key here -- it bypasses
 //                   RLS and would let anyone with the page URL rewrite Buybox.
 // ---------------------------------------------------------------
-window.SOS_CONFIG = {
+window.TP_HOMES_CONFIG = {
   SUPABASE_URL: 'https://okojvwzrdtcvglaujxau.supabase.co',
   SUPABASE_KEY: 'sb_publishable_4ysBZrudwl-hAATQvuqMKw_G7yrhLZJ',
 };

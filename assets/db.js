@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm";
 
-const cfg = window.SOS_CONFIG || {};
+const cfg = window.TP_HOMES_CONFIG || {};
 
 export const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_KEY);
 
@@ -117,9 +117,10 @@ export function relTime(iso) {
 }
 
 /* ---------- who is editing (optional, stored locally) ---------- */
-const WHO_KEY = "sos.who";
+const WHO_KEY = "tphomes.who";
 export function getWho() {
-  try { return localStorage.getItem(WHO_KEY) || ""; } catch { return ""; }
+  // Fall back to the key used before the rename, so saved initials carry over.
+  try { return localStorage.getItem(WHO_KEY) || localStorage.getItem("sos.who") || ""; } catch { return ""; }
 }
 export function setWho(v) {
   try { localStorage.setItem(WHO_KEY, v); } catch { /* private mode */ }

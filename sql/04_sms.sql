@@ -1,4 +1,4 @@
--- SOS Phones : the SMS view, over the SMS table.  Safe to re-run.
+-- TP-Homes : the SMS view, over the SMS table.  Safe to re-run.
 --
 -- SMS is loaded straight into Supabase and is a log of who was texted, when
 -- (Month + Year) and how (Approach). It carries no phone numbers. Nothing here

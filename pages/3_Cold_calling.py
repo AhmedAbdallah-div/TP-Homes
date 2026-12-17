@@ -13,7 +13,7 @@ import streamlit as st
 from contact_import import build_stage, run
 from st_db import guess, read_upload, sidebar_connection
 
-st.set_page_config(page_title="SOS Phones — Cold calling", page_icon="📞", layout="wide")
+st.set_page_config(page_title="TP-Homes — Cold calling", page_icon="📞", layout="wide")
 
 NONE = "— none —"
 conn_params = sidebar_connection()
