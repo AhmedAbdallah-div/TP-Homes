@@ -1,15 +1,42 @@
 -- TP-Homes : the SMS view, over the SMS table.  Safe to re-run.
+-- Run sql/07_access.sql after it: the functions here are dropped and
+-- recreated, which drops their grants.
 --
 -- SMS is loaded straight into Supabase and is a log of who was texted, when
--- (Month + Year) and how (Approach). It carries no phone numbers. Nothing here
--- alters the table.
+-- (Month + Year) and how (Approach). It carries no phone numbers.
 --
 -- Approach arrives in more than one case ('Ghost' / 'ghost'), so it is
 -- compared on lower(btrim(...)) and shown in its most common spelling.
+--
+-- Why two stored columns. Working the month out of Month + Year, and folding
+-- Approach, on every row for every page load is too slow on a table this size:
+-- Supabase cancels website queries after a few seconds ("canceling statement
+-- due to statement timeout"), which left the Month and Approach pickers empty.
+-- So the table keeps both, worked out once per row by Postgres itself and
+-- kept up to date on every insert and update. A loader never writes them.
 begin;
 
-create index if not exists sms_approach_idx on public."SMS" (lower(btrim("Approach")));
-create index if not exists sms_period_idx   on public."SMS" (public.period_of("Month", "Year"));
+-- adding the columns rewrites the table once, which takes a while
+set local statement_timeout = '15min';
+
+alter table public."SMS"
+  add column if not exists sms_period date
+    generated always as (public.period_of("Month", "Year")) stored,
+  add column if not exists approach_key text
+    generated always as (coalesce(nullif(lower(btrim("Approach")), ''), '(none)')) stored;
+
+-- the expression indexes these columns replace
+drop index if exists public.sms_approach_idx;
+drop index if exists public.sms_period_idx;
+
+-- the pickers count straight from these, without reading the table
+create index if not exists sms_approach_key_idx on public."SMS" (approach_key) include ("Approach");
+-- the list's own order, so a page is read off the index instead of sorting every row;
+-- its first column also serves the month filter and the month picker
+create index if not exists sms_list_order_idx
+  on public."SMS" (sms_period desc nulls last, "Property address", "parcel number");
+
+analyze public."SMS";
 
 -- ---------------------------------------------------------------
 -- What the pickers offer, with counts.  '(none)' means rows with no approach.
@@ -18,17 +45,22 @@ drop function if exists public.list_sms_approaches();
 create function public.list_sms_approaches()
 returns table (approach text, label text, n bigint)
 language sql stable as $$
-  select coalesce(nullif(lower(btrim("Approach")), ''), '(none)'),
-         coalesce(mode() within group (order by nullif(btrim("Approach"), '')), '(none)'),
-         count(*)
-  from public."SMS" group by 1 order by 3 desc;
+  -- count each spelling, then show the commonest spelling of each approach
+  with spellings as (
+    select approach_key as k, nullif(btrim("Approach"), '') as spelling, count(*) as n
+    from public."SMS" group by 1, 2
+  )
+  select k,
+         coalesce((array_agg(spelling order by n desc) filter (where spelling is not null))[1], '(none)'),
+         sum(n)::bigint
+  from spellings group by k order by 3 desc;
 $$;
 
 drop function if exists public.list_sms_periods();
 create function public.list_sms_periods()
 returns table (period date, n bigint)
 language sql stable as $$
-  select public.period_of("Month", "Year"), count(*)
+  select sms_period, count(*)
   from public."SMS" group by 1 order by 1 desc nulls last;
 $$;
 
@@ -51,13 +83,11 @@ declare
   t text;
 begin
   if coalesce(btrim(p_approach), '') <> '' then
-    w := w || case when p_approach = '(none)'
-                   then ' and coalesce(lower(btrim(s."Approach")), '''') = '''''
-                   else format(' and lower(btrim(s."Approach")) = %L', lower(btrim(p_approach))) end;
+    w := w || format(' and s.approach_key = %L', lower(btrim(p_approach)));
   end if;
 
   if p_period is not null then
-    w := w || format(' and public.period_of(s."Month", s."Year") = %L::date', p_period);
+    w := w || format(' and s.sms_period = %L::date', p_period);
   end if;
 
   foreach t in array public.search_words(q) loop
@@ -106,18 +136,18 @@ begin
       select s.ctid as rid
       from public."SMS" s
       where true %s
-      order by public.period_of(s."Month", s."Year") desc nulls last,
-               s."Property address" nulls last, s."parcel number", s.ctid
+      order by s.sms_period desc nulls last,
+               s."Property address", s."parcel number", s.ctid
       limit %s offset %s
     )
     select s."parcel number", s."Full Name",
            s."Property address", s."Property city", s."Property state", s."Property zip",
-           nullif(btrim(s."Approach"), ''), public.period_of(s."Month", s."Year"),
+           nullif(btrim(s."Approach"), ''), s.sms_period,
            exists (select 1 from public."Buybox" b where b."Parcel Number" = s."parcel number")
     from public."SMS" s
     join page on page.rid = s.ctid
-    order by public.period_of(s."Month", s."Year") desc nulls last,
-             s."Property address" nulls last, s."parcel number", s.ctid
+    order by s.sms_period desc nulls last,
+             s."Property address", s."parcel number", s.ctid
   $q$,
   public.sms_where(q, p_approach, p_period),
   greatest(1, least(coalesce(max_rows, 15), 5000)),
@@ -155,11 +185,11 @@ returns table (approach text, period date, month text, year text)
 language sql
 stable
 as $$
-  select nullif(btrim(s."Approach"), ''), public.period_of(s."Month", s."Year"),
+  select nullif(btrim(s."Approach"), ''), s.sms_period,
          nullif(btrim(s."Month"), ''), nullif(btrim(s."Year"), '')
   from public."SMS" s
   where public.parcel_norm(s."parcel number") = public.parcel_norm(p_parcel)
-  order by public.period_of(s."Month", s."Year") desc nulls last
+  order by s.sms_period desc nulls last
   limit 20;
 $$;
 

@@ -41,7 +41,8 @@ Fairfield counties, Ohio.
    psql -h aws-0-eu-west-3.pooler.supabase.com -p 5432 \
         -U postgres.okojvwzrdtcvglaujxau -d postgres -c "set statement_timeout=0" \
         -f sql/01_schema.sql -f sql/02_search.sql -f sql/03_mail.sql -f sql/04_sms.sql \
-        -f sql/05_cold_calling.sql -f sql/06_removal.sql -f sql/07_access.sql
+        -f sql/05_cold_calling.sql -f sql/06_removal.sql -f sql/07_access.sql \
+        -f sql/08_live_counts.sql
    ```
 
    Every file is safe to re-run. **This has already been done** for the live database.
@@ -69,8 +70,12 @@ python3 -m http.server 8080
 | `ColdCalling` | the uploader | Address, number, source; shown on every record at that address. |
 | `notBuybox` | the Remove page | Records moved out of `Buybox`, kept so they can be put back. |
 
-None of the SQL alters `Buybox`, `Mail` or `SMS`: everything on them is an expression
-index, so your loads keep working unchanged.
+The SQL does not alter `Buybox` or `Mail`: everything on them is an expression index,
+so your loads keep working unchanged. `SMS` gets two extra columns, `sms_period` and
+`approach_key`, which Postgres works out itself from `Month`, `Year` and `Approach` on
+every insert and update. Load SMS as before and leave those two out: a load cannot write
+them. Without them the SMS page's Month and Approach pickers ran past Supabase's time
+limit and came up empty.
 
 > ⚠️ `Mail` has its primary key on `"Parcel Number"`, so it can hold **one mailing per
 > parcel**. Mailing the same parcel in a second campaign will be refused by the database
@@ -114,7 +119,7 @@ the 30-number cap is per address.
   `high equity`, `Tax Del` → `tax delinquent`).
 - **Months**: `mail_period()` reads `Mail."Date"` (`Jul-26`, `July 2026`, `2026-07-15`,
   `07/15/2026`, `7/2026`) as the first of that month; `period_of(Month, Year)` does the
-  same for `SMS`. A date it cannot read is counted on the page rather than hidden.
+  same for `SMS`, stored on each row as `sms_period`. A date it cannot read is counted on the page rather than hidden.
 - **SMS approach** is compared case-insensitively, so `Ghost` and `ghost` are one choice.
 
 > ⚠️ `parcel_norm()`, `distress_keys()`, `list_stack()` and `addr_norm()` are used inside
@@ -132,7 +137,7 @@ measured under it, as the `anon` role, at 418k rows:
 | Browse, any page (incl. the last) | 0.1–0.2 s |
 | Search, e.g. `summit st`, `smith` | 0.1–0.3 s |
 | Distress filter count, e.g. Absentee (158k) | ~0.4 s |
-| Mailing / SMS page | 0.1–0.6 s; SMS's approach picker ~1.2 s (it counts all 105k texts) |
+| Mailing / SMS page | 0.1–0.6 s (SMS measured before its pickers moved to stored columns, which made them several times faster) |
 | Export, per 1,000 rows | 0.3–1.3 s |
 | Remove a zip of 3,424 records | ~0.15 s |
 
@@ -167,19 +172,34 @@ drop index public.buybox_search_trgm;
 -- then re-run sql/01_schema.sql, which recreates it
 ```
 
-### After loading into Buybox — refresh the distress counts
+### The distress counts keep themselves up to date
 
-The distress chips and their counts are materialised (computing them live is a scan of
-every row). After new data lands:
+The distress chips and their counts are materialised: computing them live is a scan of
+every row, too slow for each page load. `sql/08_live_counts.sql` keeps that snapshot
+current with nothing to run by hand:
+
+- every statement that changes `Buybox` (a load, a removal, a put-back) leaves a note
+  in `internal.buybox_changes`;
+- once a minute, Supabase's scheduler (pg_cron) runs
+  `refresh_distress_vocab_if_changed()`, which refreshes the counts only if there are
+  notes.
+
+So the chips are at most a minute or two behind, plus the refresh itself (~6 s), and the
+scan never runs when nothing has changed. Filtering itself was always live; only the chip
+numbers wait for the refresh. To refresh at once anyway:
 
 ```sql
 select public.refresh_distress_vocab();
 ```
 
-**Until you do, the chip numbers are wrong and a new reason will not appear at all.** The
-page prints *"counts as of …"* beside the filter heading, and says to refresh once they
-are over a day old. Filtering itself is always live — only the label is cached. The
-website cannot run the refresh; it is for whoever loads Buybox.
+To see the job and its recent runs:
+
+```sql
+select * from cron.job where jobname = 'refresh-distress-counts';
+select status, start_time, end_time, return_message from cron.job_run_details
+where jobid = (select jobid from cron.job where jobname = 'refresh-distress-counts')
+order by start_time desc limit 10;
+```
 
 ## Remove — taking records out of Buybox
 
