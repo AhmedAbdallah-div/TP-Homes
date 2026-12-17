@@ -1,6 +1,6 @@
 import {
   db, configured, configBanner, esc, clean, digits, fmtPhone, cityLine, splitList,
-  chipsHtml, fmtSaleDate, fmtMoney, monthLabel, relTime, getWho, mountWho, toast,
+  chipsHtml, fmtSaleDate, fmtMoney, monthLabel, relTime, toast,
   STATUS, NO_STATUS, PHONE_TYPE
 } from "./db.js";
 
@@ -10,7 +10,6 @@ const titleEl = document.getElementById("title");
 const subEl   = document.getElementById("subtitle");
 const bodyEl  = document.getElementById("body");
 
-mountWho(document.getElementById("whoHost"));
 document.getElementById("back").href =
   document.referrer.includes("index.html") ? document.referrer : "index.html";
 
@@ -231,7 +230,7 @@ function phoneRowHtml(ph) {
       </select>
       <span class="statusgroup">${buttons}</span>
       <span class="note"><input type="text" data-note="${ph.id}" value="${esc(ph.note || "")}" placeholder="note…"></span>
-      <span class="meta">${ph.status && ph.updated_at ? `${esc(clean(ph.updated_by) || "—")} · ${esc(relTime(ph.updated_at))}` : ""}</span>
+      <span class="meta">${ph.status && ph.updated_at ? `${clean(ph.updated_by) ? `${esc(clean(ph.updated_by))} · ` : ""}${esc(relTime(ph.updated_at))}` : ""}</span>
       <button class="iconbtn" data-del="${ph.id}" title="Remove this number">✕</button>
     </div>`;
 }
@@ -280,7 +279,7 @@ async function setStatus(phoneId, status) {
   rowBusy(phoneId, true);
   const { data, error } = await db
     .from("property_phones")
-    .update({ status: next, updated_by: getWho() || null })
+    .update({ status: next, updated_by: null })
     .eq("id", phoneId).select().single();
   rowBusy(phoneId, false);
 
@@ -295,7 +294,7 @@ async function saveType(phoneId, value) {
   const next = value || null;
   rowBusy(phoneId, true);
   const { data, error } = await db.from("property_phones")
-    .update({ phone_type: next, updated_by: getWho() || null })
+    .update({ phone_type: next, updated_by: null })
     .eq("id", phoneId).select().single();
   rowBusy(phoneId, false);
   if (error) { toast(error.message, true); renderPhones(); return; }
@@ -305,7 +304,7 @@ async function saveType(phoneId, value) {
 
 async function saveNote(phoneId, note) {
   const { error } = await db.from("property_phones")
-    .update({ note: note.trim() || null, updated_by: getWho() || null })
+    .update({ note: note.trim() || null, updated_by: null })
     .eq("id", phoneId);
   toast(error ? error.message : "Note saved", Boolean(error));
 }
@@ -325,7 +324,7 @@ async function addPhone(ev) {
       phone: fmtPhone(raw) || raw,
       phone_type: document.getElementById("newType").value || null,
       slot,
-      updated_by: getWho() || null
+      updated_by: null
     }).select().single();
 
   if (error) {

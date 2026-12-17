@@ -1,4 +1,4 @@
-import { db, configured, configBanner, esc, clean, getWho, mountWho, toast, relTime } from "./db.js";
+import { db, configured, configBanner, esc, clean, toast, relTime } from "./db.js";
 import { mountSidebar } from "./nav.js";
 
 const FIELDS = {
@@ -24,7 +24,6 @@ const confirmBtn = document.getElementById("confirmBtn");
 const cancelBtn  = document.getElementById("cancelBtn");
 
 mountSidebar("remove");
-mountWho(document.getElementById("whoHost"));
 
 function applyField() {
   const f = FIELDS[fieldEl.value];
@@ -102,7 +101,7 @@ async function askToRemove() {
 
   onConfirm = async () => {
     const { data: moved, error: err } = await db.rpc("remove_from_buybox", {
-      p_field: field, p_value: value, p_by: getWho() || null
+      p_field: field, p_value: value
     });
     if (err) { toast(err.message, true); return; }
     toast(`Moved ${Number(moved).toLocaleString()} record(s) to notBuybox`);
@@ -131,7 +130,7 @@ async function loadRemovals() {
       <span class="what">${esc(FIELDS[r.match_field]?.label || r.match_field)}: ${esc(clean(r.match_value))}</span>
       <span class="chip">${Number(r.n_records).toLocaleString()} record${r.n_records === 1 ? "" : "s"}</span>
       <span class="grow"></span>
-      <span class="meta">${esc(clean(r.removed_by) || "—")} · ${esc(relTime(r.removed_at))}</span>
+      <span class="meta">${clean(r.removed_by) ? `${esc(clean(r.removed_by))} · ` : ""}${esc(relTime(r.removed_at))}</span>
       <button class="btn ghost" data-field="${esc(r.match_field)}"
               data-value="${esc(clean(r.match_value))}" data-n="${r.n_records}">Restore</button>
     </div>`).join("");

@@ -1,4 +1,4 @@
-import { initContactList } from "./contacts.js";
+import { initContactList } from "./contacts.js?v=2";
 
 initContactList({
   navKey: "calls",

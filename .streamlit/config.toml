@@ -1,0 +1,8 @@
+# Colours from the company website, tp-homes.net
+[theme]
+base = "light"
+primaryColor = "#617B9F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F5F5F5"
+textColor = "#1B1F24"
+font = "sans serif"

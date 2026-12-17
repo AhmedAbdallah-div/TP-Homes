@@ -1,5 +1,5 @@
 import { esc, clean, cityLine, monthLabel, propertyHref } from "./db.js";
-import { initLogPage } from "./logpage.js";
+import { initLogPage } from "./logpage.js?v=2";
 
 initLogPage({
   navKey: "sms",

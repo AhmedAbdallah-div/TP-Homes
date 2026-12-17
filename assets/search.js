@@ -1,6 +1,6 @@
 import {
   db, configured, configBanner, esc, clean, cityLine, splitList, chipsHtml,
-  propertyHref, mountWho, toast, relTime, isTimeout
+  propertyHref, toast, relTime, isTimeout
 } from "./db.js";
 import { exportCsv, EXPORT_CAP } from "./export.js";
 import { mountSidebar } from "./nav.js";
@@ -34,7 +34,6 @@ const clearBtn  = document.getElementById("clearFilters");
 const exportBtn = document.getElementById("exportBtn");
 
 mountSidebar("search");
-mountWho(document.getElementById("whoHost"));
 
 function setStatus(html, isHtml = false) {
   if (isHtml) statusEl.innerHTML = html; else statusEl.textContent = html || "";

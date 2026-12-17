@@ -4,7 +4,7 @@
  * and differ only by configuration: one category picker (campaign tag /
  * approach), a month picker and free text.
  */
-import { db, configured, configBanner, esc, mountWho, monthLabel } from "./db.js";
+import { db, configured, configBanner, esc, monthLabel } from "./db.js";
 import { mountSidebar } from "./nav.js";
 
 const PER_PAGE = 15;
@@ -23,7 +23,6 @@ const rowsEl   = document.getElementById("rows");
 const pagerEl  = document.getElementById("pager");
 
 mountSidebar(cfg.navKey);
-mountWho(document.getElementById("whoHost"));
 
 let pageSeq = 0, countSeq = 0, page = 0, total = null;
 

@@ -116,21 +116,6 @@ export function relTime(iso) {
   return new Date(iso).toISOString().slice(0, 10);
 }
 
-/* ---------- who is editing (optional, stored locally) ---------- */
-const WHO_KEY = "tphomes.who";
-export function getWho() {
-  // Fall back to the key used before the rename, so saved initials carry over.
-  try { return localStorage.getItem(WHO_KEY) || localStorage.getItem("sos.who") || ""; } catch { return ""; }
-}
-export function setWho(v) {
-  try { localStorage.setItem(WHO_KEY, v); } catch { /* private mode */ }
-}
-export function mountWho(host) {
-  host.innerHTML = `<label class="who">Initials
-    <input type="text" id="who" maxlength="16" placeholder="you" value="${esc(getWho())}"></label>`;
-  host.querySelector("#who").addEventListener("input", (e) => setWho(e.target.value.trim()));
-}
-
 /* ---------- toast ---------- */
 let toastEl, toastTimer;
 export function toast(msg, bad = false) {
